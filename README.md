@@ -11,12 +11,7 @@
 ## 安装
 
 1. 先装好 [Phoebe_像素版的《金偶像崛起》简体中文补丁（Windows 版）](https://github.com/Phoebestar5/rise-of-the-golden-idol-zh-cn/releases/tag/v2026.10.04-r6)。已经装过就跳过这步。
-2. 退出游戏，[下载字体与中英切换补丁](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.2/GoldenIdol-Bilingual-Fonts-v1.0.2.zip)。按 <kbd>Win</kbd> + <kbd>R</kbd>，粘贴下面的路径并回车，把压缩包里的 `GoldenIdolBilingual` 文件夹整个解压到这里。
-
-   ```text
-   %APPDATA%\The Rise of the Golden Idol\mods
-   ```
-
+2. 退出游戏，[下载补丁 ZIP](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.3/GoldenIdol-Bilingual-Fonts-v1.0.3.zip)，完整解压到任意临时文件夹，双击 `install.cmd`。以后更新也只需重复这一步。
 3. 启动游戏，语言选「繁體中文」就能玩简体中文版了。游戏里按 <kbd>Q</kbd> 切换中英文。
 
 ## 场景展示
@@ -62,9 +57,15 @@
 
 Phoebe_像素版的汉化用这个语言选项显示简体中文。这里用的是作者在 2026 年 10 月 4 日发布的第六次修订版（R6）。本补丁不带译文。
 
-**还要装原来的中英切换模组吗？**
+**更新前要删掉旧版吗？**
 
-不用。如果装过 Waiitch 的切换模组，先把它移到 `mods` 外面，免得按一次 Q 切两次。旧版通常放在 `mods\1`，移之前看一下里面的 README，别挪错了。之前分开装的 `IdolType` 和 `LocaleRefresh` 也可以一起移走。
+不用。安装程序会把旧版合包、分开安装的 `IdolType` 和 `LocaleRefresh`，以及能识别的 `mods\1` 里的 Waiitch 切换模组，移到 `%APPDATA%\The Rise of the Golden Idol\GoldenIdolBilingual-backups`。同一版本重复安装不会再备份相同的合包。改过目录名的旧模组请手动移出 `mods`，避免重复切换。
+
+想回退时，退出游戏，把当前 `GoldenIdolBilingual` 移出 `mods`，再把对应备份里的模组文件夹移回去。
+
+**可以手动安装吗？**
+
+可以。退出游戏，移出旧版字体和切换模组，把解压出来的 `GoldenIdolBilingual` 文件夹整个放进 `%APPDATA%\The Rise of the Golden Idol\mods`。
 
 **找不到 mods 文件夹，或者装完没反应？**
 

@@ -11,7 +11,7 @@
 ## 安装
 
 1. 先装好 [Phoebe_像素版的《金偶像崛起》简体中文补丁（Windows 版）](https://github.com/Phoebestar5/rise-of-the-golden-idol-zh-cn/releases/tag/v2026.10.04-r6)。已经装过就跳过这步。
-2. 退出游戏，[下载字体与中英切换补丁](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.0/GoldenIdol-Bilingual-Fonts-v1.0.0.zip)。按 <kbd>Win</kbd> + <kbd>R</kbd>，粘贴下面的路径并回车，把压缩包里的 `GoldenIdolBilingual` 文件夹整个解压到这里。
+2. 退出游戏，[下载字体与中英切换补丁](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.1/GoldenIdol-Bilingual-Fonts-v1.0.1.zip)。按 <kbd>Win</kbd> + <kbd>R</kbd>，粘贴下面的路径并回车，把压缩包里的 `GoldenIdolBilingual` 文件夹整个解压到这里。
 
    ```text
    %APPDATA%\The Rise of the Golden Idol\mods

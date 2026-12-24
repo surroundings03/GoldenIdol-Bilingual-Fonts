@@ -332,6 +332,11 @@ func apply(n):
                 saved.erase(role)
         if document or saved.has("sizes"):
             size_document(n,saved,document)
+    if (locale=="zh_TW" and n is Label and n.autowrap_mode==TextServer.AUTOWRAP_OFF
+            and "_speech" in n.text.to_lower() and not n.label_settings and not n.get_script()
+            and n.get_parent() is Control and not n.get_parent() is Container
+            and n.anchor_left==n.anchor_right and n.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED):
+        fit_speech(n)
     if locale=="en" and n is RichTextLabel and not n.get_parent() is Container and not n.get_script() and not n.fit_content and n.size.y>0 and "_" in n.text:
         var lines = n.get_line_count()
         var overflow = n.get_content_height()-n.size.y
@@ -572,6 +577,30 @@ func restore_lines(n):
         else:
             n.add_theme_constant_override(old.prop,old.spacing)
     n.remove_meta(&"_line_restore")
+
+func fit_speech(n):
+    # An unwrapped Label grows to its text width. Measure against authored offsets.
+    var text = String(n.tr(n.text))
+    if text==n.text or "\n" in text:
+        return
+    var width = n.offset_right-n.offset_left
+    if n.horizontal_alignment==HORIZONTAL_ALIGNMENT_LEFT and n.get_parent() is Panel:
+        width = minf(width,n.get_parent().size.x-2*n.position.x)
+    width -= n.get_theme_stylebox("normal").get_minimum_size().x
+    var font = n.get_theme_font("font")
+    var px = n.get_theme_font_size("font_size")
+    if width<px or font.get_string_size(text,0,-1,px).x<=width:
+        return
+    var low = 1
+    var high = px-1
+    while low<high:
+        var mid = ceili((low+high)*0.5)
+        if font.get_string_size(text,0,-1,mid).x<=width:
+            low = mid
+        else:
+            high = mid-1
+    n.set_meta(&"_line_restore",{"size":px if n.has_theme_font_size_override("font_size") else null})
+    n.add_theme_font_size_override("font_size",low)
 
 func typeset(n,kind,height):
     var rich = n is RichTextLabel

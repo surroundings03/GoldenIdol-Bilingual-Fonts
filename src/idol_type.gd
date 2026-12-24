@@ -669,11 +669,12 @@ func typeset(n,kind,height):
                     and title[0].to_utf8_buffer().size()==title[0].length()
                     and title[1].unicode_at(0)>=0x4e00)
             if stacked:
-                var widest = maxf(font.get_string_size(title[0],0,-1,px).x,font.get_string_size(title[1],0,-1,px).x)
-                var fit = mini(px,floori(width*px/maxf(1,widest)))
-                while fit>16 and font.get_string_size(title[1],0,-1,fit).x>width:
+                # Fit both rows by their actual glyph widths, independent of title weight.
+                var fit = px
+                while fit>=16 and (font.get_string_size(title[0],0,-1,fit).x>width
+                        or font.get_string_size(title[1],0,-1,fit).x>width or fit*2.3>height):
                     fit-=1
-                if fit>=maxi(16,floori(px*0.65)) and fit*2.3 <= height and font.get_string_size(text,0,-1,px).x>width:
+                if fit>=16 and font.get_string_size(text,0,-1,px).x>width:
                     target=fit
                     rendered="\n".join(title)
                 else:

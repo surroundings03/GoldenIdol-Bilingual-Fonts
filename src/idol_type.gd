@@ -579,19 +579,23 @@ func restore_lines(n):
     n.remove_meta(&"_line_restore")
 
 func fit_speech(n):
-    # An unwrapped Label grows to its text width. Measure against authored offsets.
+    # Offsets may describe a 40px placeholder, not the available width.
+    var panel = n.get_parent()
+    if not panel is Panel or n.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT or n.position.x < 0:
+        return
     var text = String(n.tr(n.text))
     if text==n.text or "\n" in text:
         return
-    var width = n.offset_right-n.offset_left
-    if n.horizontal_alignment==HORIZONTAL_ALIGNMENT_LEFT and n.get_parent() is Panel:
-        width = minf(width,n.get_parent().size.x-2*n.position.x)
+    var width = panel.size.x - 2*n.position.x
     width -= n.get_theme_stylebox("normal").get_minimum_size().x
     var font = n.get_theme_font("font")
     var px = n.get_theme_font_size("font_size")
     if width<px or font.get_string_size(text,0,-1,px).x<=width:
         return
-    var low = 1
+    # Skip fitting when the available space would make speech unreadable.
+    var low = ceili(px * 0.8)
+    if low >= px or font.get_string_size(text,0,-1,low).x > width:
+        return
     var high = px-1
     while low<high:
         var mid = ceili((low+high)*0.5)

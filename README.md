@@ -1,22 +1,43 @@
-# 金偶像崛起 · 双语切换与中文字体
+# 《金偶像崛起》中英切换与中文字体补丁
 
-**The Rise of the Golden Idol**　｜　Windows · Steam · R6 汉化
+玩《金偶像崛起》时，我很喜欢原版那些印得有点斑驳的字。尤其是章节名一出来，像翻开了一本上了年头的悬疑小说。做这个补丁，就是想让中文版也留住那股诡谲的复古味儿，读起线索来更有代入感。
 
-按一次 <kbd>Q</kbd> 看英文原文，再按一次回到中文。读信、翻笔记、核对名字时，都可以留在当前页面。
+顺手把中英切换也放进来了。碰上拿不准的双关或人名，按一下 <kbd>Q</kbd> 看原文，再按一下切回来。
 
-[下载 v1.0.0 补丁](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.0/GoldenIdol-Bilingual-Fonts-v1.0.0.zip)　·　[安装方法](#安装)　·　[更多场景](#场景展示)
+![第一章中文字体对比，左边只装简体中文汉化，右边加装本补丁](screenshots/chapter-before-after.png)
 
-![第一章，同一段中文，左边仅安装 R6，右边加装字体补丁](screenshots/chapter-before-after.png)
-
-左边是 R6 汉化的思源黑体，右边是加装补丁后的同一章。标题换成了**汇文明朝**，字边带有铅印的墨痕。上下两段小字用**京华老宋**，保留细横和清楚的字脚。
+左边只装了 Phoebe_像素版的简体中文汉化，右边加装了本补丁。章名用汇文明朝，旁白用京华老宋。
 
 ## 安装
 
-1. 准备好 Windows Steam 版游戏及 R6 汉化。补丁使用 R6 的 `zh_TW` 语言槽显示简体中文，不包含汉化文本。
-2. 退出游戏。按 <kbd>Win</kbd> + <kbd>R</kbd>，打开 `%APPDATA%\The Rise of the Golden Idol\mods`。如果没有 `mods` 文件夹，先创建它。
-3. 如果装过独立版 `IdolType`、`LocaleRefresh` 或旧快捷键模组，请先移到 `mods` 外备份。旧快捷键模组常放在 `1` 目录，请先核对其中的 README 和 config.txt。
-4. 从 [Releases](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/latest) 下载文件名带版本号的补丁 ZIP。解压一次，将整个 `GoldenIdolBilingual` 文件夹放入 `mods`，保留里面的 `mod.zip`。
-5. 启动游戏，在英文或 R6 中文界面轻按 <kbd>Q</kbd>。切换只对本次游戏生效，输入框内和长按连发时不会触发。
+1. 先装好 [Phoebe_像素版的《金偶像崛起》简体中文补丁（Windows 版）](https://github.com/Phoebestar5/rise-of-the-golden-idol-zh-cn/releases/tag/v2026.10.04-r6)。已经装过就跳过这步。
+2. 退出游戏，[下载字体与中英切换补丁](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/releases/download/v1.0.0/GoldenIdol-Bilingual-Fonts-v1.0.0.zip)。按 <kbd>Win</kbd> + <kbd>R</kbd>，粘贴下面的路径并回车，把压缩包里的 `GoldenIdolBilingual` 文件夹整个解压到这里。
+
+   ```text
+   %APPDATA%\The Rise of the Golden Idol\mods
+   ```
+
+3. 启动游戏，语言选「繁體中文」就能玩简体中文版了。游戏里按 <kbd>Q</kbd> 切换中英文。
+
+## 场景展示
+
+![七洋拍卖会日程](screenshots/auction.png)
+
+「七洋拍卖会」几个字用了汇文明朝，下面密密排着的时间和拍品编号用了京华老宋。游戏里的信件、笔记也用京华老宋，答题时要拖动的词条换成了笔画更厚实的寒蝉活宋体 F。
+
+## 常见问题
+
+**为什么要选「繁體中文」？**
+
+Phoebe_像素版的汉化用这个语言选项显示简体中文。这里用的是作者在 2026 年 10 月 4 日发布的第六次修订版（R6）。本补丁不带译文。
+
+**还要装原来的中英切换模组吗？**
+
+不用。如果装过 Waiitch 的切换模组，先把它移到 `mods` 外面，免得按一次 Q 切两次。旧版通常放在 `mods\1`，移之前看一下里面的 README，别挪错了。之前分开装的 `IdolType` 和 `LocaleRefresh` 也可以一起移走。
+
+**找不到 mods 文件夹，或者装完没反应？**
+
+打开 `%APPDATA%\The Rise of the Golden Idol`，没有 `mods` 就新建一个。装好后目录应该是这样，里面的 `mod.zip` 留着，不用再解压，也不用往系统里装字体。
 
 ```text
 mods/
@@ -25,67 +46,18 @@ mods/
     └── mod.zip
 ```
 
-卸载时退出游戏，移走 `GoldenIdolBilingual` 文件夹即可。无需安装系统字体，补丁不改写游戏包和存档。
+**能用在哪个版本？**
 
-## 场景展示
+目前只在 Windows Steam 版（`cb73f49df6`）上测试过，没逐案跑完所有 DLC。画在插图里的字不会跟着换。遇到缺字、文字重叠或切换后没刷新的地方，欢迎[发张截图](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/issues)，带上章节和场景名就好。
 
-以下图片由游戏引擎在独立测试窗口加载原场景后截取。章节首图对照补丁前后，下面展示启用补丁后的效果。点击图片可以查看原尺寸。
+**怎么卸载？**
 
-### 影院海报
+退出游戏，把 `GoldenIdolBilingual` 文件夹移出 `mods` 即可。简体中文汉化和存档都会保留。
 
-大标题保留粗糙的印刷边缘，放映机下方的说明采用常规字重，分行居中。
+## 原作与致谢
 
-![汇文明朝海报标题和京华老宋说明](screenshots/poster-zh_TW.png)
+- 简体中文汉化 · Phoebe_像素版 — [Phoebestar5/rise-of-the-golden-idol-zh-cn](https://github.com/Phoebestar5/rise-of-the-golden-idol-zh-cn)
+- 游戏内切换语言原模组 · Waiitch — [Waiitch/godot-mods](https://github.com/Waiitch/godot-mods)
+- 字体 · [特里王的京华老宋、汇文明朝](licenses/Notices.md) · [寒蝉活宋体 F](licenses/Chill-LICENSE.txt) · [Noto Serif SC](licenses/notoserifsc-OFL.txt)
 
-
-<details>
-<summary>展开报纸、笔记、信件与布告栏（含前两章线索）</summary>
-
-### 报纸
-
-粗体标题使用寒蝉活宋体 F，正文用京华老宋。窄栏遇到连续中文会自动折行。
-
-![报纸标题和正文](screenshots/press-zh_TW.png)
-
-
-### 调查笔记与私人信件
-
-笔记里的地址、下划线和双破折号需要一眼辨认。长信则给双栏正文留出行距，让目光容易找到下一行。
-
-![调查笔记](screenshots/notes-zh_TW.png)
-
-![私人信件](screenshots/letter-zh_TW.png)
-
-
-### 布告栏
-
-同页同级文字按原字号排版，保留便签、名单和海报在英文页面上的大小关系。
-
-![旋转便签与布告栏](screenshots/board-zh_TW.png)
-
-
-</details>
-
-## 按 Q 切换
-
-![同一章节的英文和中文](screenshots/chapter.png)
-
-英文标题和正文优先使用本机游戏里的原字形。切换时同步刷新章节、收集进度、词条和答题状态。答题板复用已填槽位，按译文调整顺序。遇到无法匹配的槽位会保留原段落。
-
-[英文信件](screenshots/letter-en.png) · [英文笔记](screenshots/notes-en.png) · [英文报纸](screenshots/press-en.png) · [英文海报](screenshots/poster-en.png) · [英文布告栏](screenshots/board-en.png)
-
-## 兼容性与反馈
-
-验证环境为 Windows Steam 版 `cb73f49df6`、R6 汉化和 Godot 4.3。已用隔离场景检查第一章和上述五个页面。尚未逐案验证全部谜题与 DLC。直接画进插图的文字不会改变。游戏更新后若原字体数据不匹配，英文沿用当前游戏字体。
-
-按键无反应时请先检查目录是否多套了一层、是否同时启用了旧快捷键模组，以及当前语言是否为英文或中文。遇到文字重叠或切换残留，欢迎在 [Issues](https://github.com/surroundings03/GoldenIdol-Bilingual-Fonts/issues) 附上章节、场景、分辨率及切换前后的截图。
-
-## 字体与致谢
-
-感谢 R6 汉化团队、原快捷键模组作者及字体作者。补丁独立处理 Q 键，不包含旧模组、游戏本体或 R6 安装包。截图中的美术和文本归各自权利人所有。本项目为非官方玩家补丁。
-
-- [特里王的京华老宋与汇文明朝](licenses/Notices.md)用于正文、信件和展示标题。字库保持原样。
-- [寒蝉活宋体 F](licenses/Chill-LICENSE.txt)用于词条、判定和粗体强调。
-- [Noto Serif SC](licenses/notoserifsc-OFL.txt)用于补充缺字。
-
-脚本与翻译键索引在 [src](src)。需要改脚本时，保留发布包内的 `idol_faces/` 目录，用同名文件替换 `mod.zip` 根目录中的两个脚本和 `lr_keys.txt`。外层目录保留 `mod.cfg`。GitHub 自动生成的源码压缩包不含字体。
+感谢汉化、模组和字体作者。本补丁由玩家制作，游戏画面及译文归各自的权利人所有。

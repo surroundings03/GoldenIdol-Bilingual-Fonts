@@ -14,6 +14,9 @@ const GROUP = &"lr_refresh_targets"
 const BOOKS = ["1-intro-arc","2-parts-arc","3-machine-arc","4-trials-arc","5-conclusion-arc","DLC-roy","DLC-legacy","DLC-inquisition","DLC-expedition","general-translations","demo-translations"]
 
 func index_keys(lang):
+    # Region-specific English locales use the game's shared English table.
+    if lang.begins_with("en_"):
+        lang = "en"
     if indexed.has(lang):
         return
     indexed[lang] = true

@@ -38,7 +38,12 @@ func english(pck, spec):
 
 func face_file(filename):
     var f = FontFile.new()
-    f.data = FileAccess.get_file_as_bytes("res://idol_faces/"+filename)
+    var path = "res://idol_faces/"+filename
+    if FileAccess.file_exists(path+".zst"):
+        var data = FileAccess.get_file_as_bytes(path+".zst")
+        f.data = data.slice(4).decompress(data.decode_u32(0),FileAccess.COMPRESSION_ZSTD)
+    else:
+        f.data = FileAccess.get_file_as_bytes(path)
     return f
 
 func _init():
@@ -91,14 +96,15 @@ func _init():
 
 func watch(n):
     if n is Label or n is Button or n is RichTextLabel:
-        if not n.is_in_group(GROUP):
-            n.add_to_group(GROUP)
         apply_id.call_deferred(n.get_instance_id())
 
 func apply_id(id):
     if is_instance_id_valid(id):
         var n = instance_from_id(id)
         if n.is_inside_tree() and not n.is_queued_for_deletion():
+            # Reflow creates labels during the locale tick. Register after that pass.
+            if not n.is_in_group(GROUP):
+                n.add_to_group(GROUP)
             apply(n)
 
 func tick():
@@ -233,6 +239,8 @@ func size_document(n,saved,page):
             var size=n.get_theme_font_size(role)
             var face=n.get_theme_font(role.trim_suffix("_size"))
             var px=page_size(size,"bold" in role or face==fonts["display"] or face==fonts["chip"])
+            if role=="bold_font_size" and n.text=="COMPLEX_CHEYENNE_TIMETABLE":
+                px=mini(px,roundi(n.get_theme_font_size("normal_font_size")*1.4))
             # A final punctuation mark can wrap alone on short tilted captions.
             if role=="normal_font_size" and absf(n.rotation)>0.01 and n.size.x>0:
                 var caption=String(n.tr(n.text))
@@ -343,6 +351,9 @@ func apply(n):
                     if c not in "0123456789 =?+-./":
                         numeric = false
                         break
+        # Batch rich text theme notifications so each change shapes the page once.
+        if n is RichTextLabel:
+            n.begin_bulk_theme_override()
         for role in roles:
             var was = saved.get(role)
             var before = was[0] if was else n.get_theme_font(role)
@@ -357,10 +368,14 @@ func apply(n):
                 else:
                     n.remove_theme_font_override(role)
                 saved.erase(role)
+        if n is RichTextLabel:
+            n.end_bulk_theme_override()
         if document or saved.has("sizes"):
             size_document(n,saved,document)
-    if locale=="zh_TW" and n is Label and n.get_parent() is FlowContainer and n.label_settings:
-        wrap_glyph_run(n)
+    if locale=="zh_TW" and n is Label and n.get_parent() is FlowContainer:
+        if n.label_settings:
+            wrap_glyph_run(n)
+        wrap_scroll_run(n)
     if (locale=="zh_TW" and n is Label and n.autowrap_mode==TextServer.AUTOWRAP_OFF
             and "_speech" in n.text.to_lower() and not n.label_settings and not n.get_script()
             and n.get_parent() is Control and not n.get_parent() is Container
@@ -607,6 +622,33 @@ func restore_lines(n):
             n.add_theme_constant_override(old.prop,old.spacing)
     n.remove_meta(&"_line_restore")
 
+# A single unspaced token can expand the flow beyond the authored puzzle panel.
+func wrap_scroll_run(n):
+    if n.text.length()<8 or "\n" in n.text or n.autowrap_mode!=TextServer.AUTOWRAP_OFF:
+        return
+    var flow=n.get_parent()
+    var segment=flow.get_parent()
+    if not segment or (not String(segment.name).begins_with("ScrollTextSegment") and
+            not (segment.get_script() and segment.get_script().resource_path.get_file()=="scroll_text_segment.gd")):
+        return
+    var width=flow.size.x
+    var host=segment.get_parent()
+    while host is Control:
+        if host.size.x>0 and (width<=0 or host.size.x<width):
+            width=host.size.x
+        if host.get_script() and host.get_script().resource_path.get_file()=="scroll_text.gd":
+            break
+        host=host.get_parent()
+    var style=n.label_settings
+    var px=style.font_size if style else n.get_theme_font_size("font_size")
+    var font=style.font if style and style.font else n.get_theme_font("font")
+    if width<6*px or font.get_string_size(n.text,0,-1,px).x<=width:
+        return
+    var wrapped=compose(n.text,font,px,floori(width)-2,false)
+    if wrapped!=n.text:
+        n.set_meta(&"_line_restore",{"raw":n.text,"render":wrapped})
+        n.text=wrapped
+
 func wrap_glyph_run(n):
     var glyph = n.get_parent().get_parent()
     if not glyph or not glyph.get_script() or glyph.get_script().resource_path.get_file()!="glyph_container.gd":
@@ -771,6 +813,12 @@ func typeset(n,kind,height):
         if not plan.is_empty():
             plan[5]=bounds
             plan[6]=gap
+    # Four fixed annotations sit between readings separated by blank lines.
+    if rich and raw=="TRIALS_TIME_SNIPPET_BODY":
+        gap=mini(gap,3)
+    elif rich and raw=="COMPLEX_CHEYENNE_TIMETABLE":
+        # Mixed date headings and regular entries skew the average line height.
+        gap=roundi(px*0.25)
     if gap>prior:
         old.prop=prop
         old.spacing=prior if n.has_theme_constant_override(prop) else null

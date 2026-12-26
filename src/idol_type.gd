@@ -233,6 +233,16 @@ func size_document(n,saved,page):
             var size=n.get_theme_font_size(role)
             var face=n.get_theme_font(role.trim_suffix("_size"))
             var px=page_size(size,"bold" in role or face==fonts["display"] or face==fonts["chip"])
+            # A final punctuation mark can wrap alone on short tilted captions.
+            if role=="normal_font_size" and absf(n.rotation)>0.01 and n.size.x>0:
+                var caption=String(n.tr(n.text))
+                if caption.begins_with("[center]") and caption.ends_with("[/center]"):
+                    caption=caption.trim_prefix("[center]").trim_suffix("[/center]")
+                    if caption.length()<=24 and not "[" in caption and not "\n" in caption:
+                        for candidate in range(px,ceili(px*0.9)-1,-1):
+                            if face.get_string_size(caption,0,-1,candidate).x<=n.size.x-1:
+                                px=candidate
+                                break
             if px!=size:
                 saved.sizes[role]=[n.has_theme_font_size_override(role),size]
                 n.add_theme_font_size_override(role,px)
@@ -248,6 +258,14 @@ func size_document(n,saved,page):
 func apply(n):
     if n.has_meta(&"_line_restore"):
         restore_lines(n)
+    # The feeding table uses literal English hours as translation keys.
+    if n is Label and n.name == &"Time" and n.find_parent("FeedingPanel") and n.text in ["9AM","10AM","11AM","1PM","2PM"]:
+        if locale=="zh_TW" and not n.has_meta(&"_idol_hour_mode"):
+            n.set_meta(&"_idol_hour_mode",n.auto_translate_mode)
+            n.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
+        elif locale!="zh_TW" and n.has_meta(&"_idol_hour_mode"):
+            n.auto_translate_mode=n.get_meta(&"_idol_hour_mode")
+            n.remove_meta(&"_idol_hour_mode")
     var kind = classify(n) if locale == "zh_TW" else ""
     if n is Label and n.autowrap_mode != TextServer.AUTOWRAP_OFF and n.get_parent() is VBoxContainer:
         var box = n.get_parent()
@@ -316,10 +334,19 @@ func apply(n):
             saved.erase("settings")
     else:
         var roles = ["normal_font","bold_font","italics_font","bold_italics_font"] if n is RichTextLabel else ["font"]
+        var numeric = false
+        if document and n is RichTextLabel and equation_font and absf(n.rotation)>0.01:
+            var formula = String(n.tr(n.text)).strip_edges()
+            numeric = "=" in formula and formula.length()<=64
+            if numeric:
+                for c in formula:
+                    if c not in "0123456789 =?+-./":
+                        numeric = false
+                        break
         for role in roles:
             var was = saved.get(role)
             var before = was[0] if was else n.get_theme_font(role)
-            var face = choose(before,kind,role)
+            var face = equation_font if numeric and role=="normal_font" else choose(before,kind,role)
             if face:
                 if not was:
                     saved[role] = [before,n.has_theme_font_override(role)]
@@ -332,6 +359,8 @@ func apply(n):
                 saved.erase(role)
         if document or saved.has("sizes"):
             size_document(n,saved,document)
+    if locale=="zh_TW" and n is Label and n.get_parent() is FlowContainer and n.label_settings:
+        wrap_glyph_run(n)
     if (locale=="zh_TW" and n is Label and n.autowrap_mode==TextServer.AUTOWRAP_OFF
             and "_speech" in n.text.to_lower() and not n.label_settings and not n.get_script()
             and n.get_parent() is Control and not n.get_parent() is Container
@@ -577,6 +606,22 @@ func restore_lines(n):
         else:
             n.add_theme_constant_override(old.prop,old.spacing)
     n.remove_meta(&"_line_restore")
+
+func wrap_glyph_run(n):
+    var glyph = n.get_parent().get_parent()
+    if not glyph or not glyph.get_script() or glyph.get_script().resource_path.get_file()!="glyph_container.gd":
+        return
+    var column = glyph.get_parent()
+    if not column is VBoxContainer or column.anchor_left!=column.anchor_right or column.get_parent() is Container:
+        return
+    var width = floori(column.offset_right-column.offset_left)
+    var style = n.label_settings
+    if not style.font or width<6*style.font_size or n.text.length()>360 or "\n" in n.text:
+        return
+    var wrapped = compose(n.text,style.font,style.font_size,width,false)
+    if wrapped!=n.text:
+        n.set_meta(&"_line_restore",{"raw":n.text,"render":wrapped})
+        n.text = wrapped
 
 func fit_speech(n):
     # Offsets may describe a 40px placeholder, not the available width.

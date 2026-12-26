@@ -150,6 +150,11 @@ func refresh(n):
             if is_instance_valid(phrase) and phrase.has_method("get_full_text"):
                 n.use_phrase(phrase)
         "unlock_summary":
+            # CenterContainer grows with its children but does not shrink by itself.
+            # Let the game's resized handler update the panel and its padding.
+            var box = n.container
+            if is_instance_valid(box) and not box.minimum_size_changed.is_connected(box.reset_size):
+                box.minimum_size_changed.connect(box.reset_size)
             var db = n.get_node_or_null("/root/Database")
             if not db or not n.vbox_container:
                 return

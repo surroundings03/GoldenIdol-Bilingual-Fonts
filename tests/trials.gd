@@ -52,6 +52,13 @@ func run():
         var slot=Slot.new()
         slot.id=i
         slot.custom_minimum_size=Vector2(118,36)
+        var tile=ColorRect.new()
+        tile.color=Color("c3b592")
+        tile.size=slot.custom_minimum_size
+        slot.add_child(tile)
+        var number=Label.new()
+        number.text=str(i)
+        tile.add_child(number)
         flow.add_child(slot)
         slots.append(slot)
         tokens.append({"type":1,"data":{"id":i}})
@@ -76,6 +83,10 @@ func run():
         print("CHECK ",mod.locale," ",flow.size," ",t.size," ",body.get_line_offset(9)," ",body.get_theme_constant("line_separation"))
         if mod.locale!=("en" if j%2 else "zh_TW") or flow.size.x>831:ok=false
         if j%2==0:
+            print("FIRST ",slots[0].position," heading bottom ",t.position.y+t.size.y)
+            if slots[0].position.y<t.position.y+t.size.y or slots[0].position.x>1:ok=false
+            for slot in slots.slice(1,4):
+                if slot.position.y!=slots[0].position.y:ok=false
             if t.text.replace("\n","")!=raw or flow.size.x>831 or flow.size.y>220:ok=false
             for slot in slots:
                 if slot.position.x<0 or slot.position.x+slot.size.x>831:ok=false

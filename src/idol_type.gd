@@ -606,6 +606,8 @@ func restore_lines(n):
         n.add_theme_font_override("font",old.face)
     if old.has("left"):
         n.position.x=old.left
+    if old.has("scroll_min"):
+        n.custom_minimum_size.x=old.scroll_min
     if old.has("align"):
         n.vertical_alignment=old.align
     if old.has("wrap"):
@@ -646,7 +648,10 @@ func wrap_scroll_run(n):
         return
     var wrapped=compose(n.text,font,px,floori(width)-2,false)
     if wrapped!=n.text:
-        n.set_meta(&"_line_restore",{"raw":n.text,"render":wrapped})
+        # FlowContainer treats a multiline label as one item. Reserve the row
+        # so the first answer starts below the entire prompt.
+        n.set_meta(&"_line_restore",{"raw":n.text,"render":wrapped,"scroll_min":n.custom_minimum_size.x})
+        n.custom_minimum_size.x=floori(width)-1
         n.text=wrapped
 
 func wrap_glyph_run(n):

@@ -606,8 +606,16 @@ func restore_lines(n):
         n.add_theme_font_override("font",old.face)
     if old.has("left"):
         n.position.x=old.left
+    if old.has("badge_position"):
+        n.set_anchors_preset(Control.PRESET_TOP_LEFT)
+        n.position=old.badge_position
     if old.has("scroll_min"):
         n.custom_minimum_size.x=old.scroll_min
+    if old.has("cell_min"):
+        n.custom_minimum_size=old.cell_min
+    if old.has("rule"):
+        n.draw.disconnect(old.rule)
+        n.queue_redraw()
     if old.has("align"):
         n.vertical_alignment=old.align
     if old.has("wrap"):
@@ -698,6 +706,10 @@ func fit_speech(n):
     n.set_meta(&"_line_restore",{"size":px if n.has_theme_font_size_override("font_size") else null})
     n.add_theme_font_size_override("font_size",low)
 
+func draw_guide_rule(label):
+    var y=label.size.y-20
+    label.draw_line(Vector2(0,y),Vector2(label.get_parent().size.x,y),Color("70523580"),1)
+
 func typeset(n,kind,height):
     var rich = n is RichTextLabel
     var host = n.get_parent()
@@ -710,13 +722,31 @@ func typeset(n,kind,height):
         n.set_meta(&"_line_restore",{"wrap":n.autowrap_mode})
         n.autowrap_mode=TextServer.AUTOWRAP_OFF
         return
-    if n.size.x < 70 or (not rich and host is VBoxContainer and host.get_parent() is MarginContainer):
+    # Both pages of the field guide share the same two-column grid.
+    var guide = n is Label and host is HBoxContainer and raw.begins_with("BEACH_MEDIC_")
+    var heading = guide and raw in ["BEACH_MEDIC_SYMPTOMS","BEACH_MEDIC_CAUSE"]
+    if (n.size.x < 70 and not guide) or (not rich and host is VBoxContainer and host.get_parent() is MarginContainer):
         return
     var font = n.get_theme_font("normal_font" if rich else "font")
     var px = n.get_theme_font_size("normal_font_size" if rich else "font_size")
     var prop = "line_separation" if rich else "line_spacing"
     var prior = n.get_theme_constant(prop)
     var old = {}
+    # The inventory badge gets its final diameter only after grid layout.
+    if (raw=="ARC3_ORG_PUZZLE_PROJECT_TERMINATED" and host is TextureRect
+            and host.name==&"Terminated" and n.anchors_preset==Control.PRESET_TOP_LEFT):
+        old.badge_position=n.position
+        n.set_anchors_and_offsets_preset(Control.PRESET_CENTER,Control.PRESET_MODE_KEEP_SIZE)
+    if guide:
+        old.cell_min=n.custom_minimum_size
+        n.custom_minimum_size=Vector2(170,106 if heading else 164)
+        if heading:
+            old.align=n.vertical_alignment
+            n.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+            if raw=="BEACH_MEDIC_SYMPTOMS":
+                old.rule=draw_guide_rule.bind(n)
+                n.draw.connect(old.rule)
+                n.queue_redraw()
     if rich and n.autowrap_mode == TextServer.AUTOWRAP_WORD:
         old.wrap = n.autowrap_mode
         n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -738,6 +768,8 @@ func typeset(n,kind,height):
             and n.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED
             and n.visible_ratio >= 1.0 and n.max_lines_visible < 0):
         var width = floori(n.size.x-n.get_theme_stylebox("normal").get_minimum_size().x)
+        if guide:
+            width=int(n.custom_minimum_size.x)
         var sig = [raw,width,px,font.get_instance_id(),n.horizontal_alignment,height if not speech and not host is Container else 0,kind,fixed_art,n.autowrap_mode,caption]
         plan = n.get_meta(&"_line_plan",[])
         if plan.is_empty() or plan[0]!=sig:
@@ -755,6 +787,12 @@ func typeset(n,kind,height):
                 font = equation_font
             var rendered = text
             var target = px
+            if heading:
+                target=30
+            if raw=="COMPLEX_FRIDGE_NOTE" and "。" in text:
+                var first_sentence = text.get_slice("。",0)+"。"
+                while target>ceili(px*0.9) and font.get_string_size(first_sentence,0,-1,target).x>width:
+                    target-=1
             if headline and text.length()<=12 and not "\n" in text:
                 while target>ceili(px*0.8) and font.get_string_size(text,0,-1,target).x>width-4:
                     target-=1
@@ -784,6 +822,8 @@ func typeset(n,kind,height):
                     else:
                         chunks.append(compose(paragraph,font,target,width,n.horizontal_alignment==1 or compact or kind=="hint"))
                 rendered = "\n".join(chunks)
+            if guide and raw=="BEACH_MEDIC_ALLERGY_SYMPTOM" and "（每分钟低于" in text:
+                rendered=text.replace("（","\n（").replace("低于","\n低于")
             if not speech and not host is Container and rendered.get_slice_count("\n")*font.get_string_size("国",0,-1,target).y > height+1:
                 rendered = text
                 target = px

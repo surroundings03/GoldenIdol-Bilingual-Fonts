@@ -12,6 +12,8 @@ var fonts = {}
 var original = {}
 var strong = {}
 var equation_font
+var number_pattern = RegEx.create_from_string("^[+−-]?[0-9][0-9.,:/%+− -]*(?:[aApP][mM])?$")
+var organiser_en
 
 var tree = Engine.get_main_loop()
 
@@ -193,7 +195,7 @@ func choose(f,kind,role):
     if not f:
         return null
     var key = f.resource_path.get_file()
-    if locale == "en":
+    if locale == "en" or kind=="number":
         var native = original.get(key)
         if "bold" in role:
             var face = native if native else f
@@ -239,6 +241,11 @@ func size_document(n,saved,page):
             var size=n.get_theme_font_size(role)
             var face=n.get_theme_font(role.trim_suffix("_size"))
             var px=page_size(size,"bold" in role or face==fonts["display"] or face==fonts["chip"])
+            if role=="bold_font_size" and n.text=="MUSEUM_JACK_CALCULATOR":
+                var digits=String(n.tr(n.text)).trim_prefix("[b]").trim_suffix("[/b]")
+                px=size
+                while px>16 and face.get_string_size(digits,0,-1,px).x>n.size.x-34:
+                    px-=1
             if role=="bold_font_size" and n.text=="COMPLEX_CHEYENNE_TIMETABLE":
                 px=mini(px,roundi(n.get_theme_font_size("normal_font_size")*1.4))
             # A final punctuation mark can wrap alone on short tilted captions.
@@ -263,6 +270,50 @@ func size_document(n,saved,page):
                 n.remove_theme_font_size_override(role)
         saved.erase("sizes")
 
+func standalone_number(n,kind):
+    if kind in ["chip","token"] or n.get_parent() is FlowContainer:
+        return false
+    var value = String(n.text)
+    if value.is_empty():
+        return false
+    if n.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED and "_" in value:
+        value=String(n.tr(value))
+    if n is RichTextLabel and n.bbcode_enabled:
+        value=value.trim_prefix("[b]").trim_suffix("[/b]")
+    if value.length()>64 or not number_pattern.search(value.strip_edges()):
+        return false
+    # Answer cards and filled slots retain their existing typography.
+    var host=n
+    while host is Control:
+        var name=String(host.name).to_snake_case()
+        if host is FlowContainer or "puzzle" in name or "phrase" in name or "thinking" in name or "answer" in name or "scroll_text" in name:
+            return false
+        host=host.get_parent()
+    return true
+
+# Keep translated descriptions, using each matching English entry's actual time.
+func organiser_text(n):
+    if n.text in ["NUMBER_25","NUMBER_26"]:
+        return n.text.trim_prefix("NUMBER_")
+    if n.text not in ["BOARDROOM_TIM_NOTEBOOK1","BOARDROOM_TIM_NOTEBOOK2"]:
+        return ""
+    var path="res://shared/translation/5-conclusion-arc.en.translation"
+    if not organiser_en and ResourceLoader.exists(path):
+        organiser_en=load(path)
+    if not organiser_en:
+        return ""
+    var times=String(organiser_en.get_message(n.text)).split("\n\n")
+    var entries=String(n.tr(n.text)).split("\n\n")
+    if entries.size()!=3 or entries.size()!=times.size():
+        return ""
+    for i in entries.size():
+        if not times[i].begins_with("[b]") or not "m:[/b]" in times[i] or not "[/b]" in entries[i]:
+            return ""
+        var body=entries[i].substr(entries[i].find("[/b]")+4).strip_edges()
+        body=body.replace("实验室演示","\n实验室演示").replace(" → ","\n→ ").replace("共进晚餐","\n共进晚餐")
+        entries[i]=times[i].get_slice("[/b]",0)+"[/b] [font_size=18]"+body+"[/font_size]"
+    return "\n\n".join(entries)
+
 func apply(n):
     if n.has_meta(&"_line_restore"):
         restore_lines(n)
@@ -281,13 +332,27 @@ func apply(n):
             box.set_meta(&"_reading_queued",true)
             layout_column.call_deferred(box.get_instance_id())
     var saved = n.get_meta(META,{})
+    if saved.has("organiser"):
+        if n.text==saved.organiser[1]:
+            n.text=saved.organiser[0]
+        saved.erase("organiser")
+    if locale=="zh_TW":
+        if n.get_parent().name==&"OrganiserPanel":
+            var rendered=organiser_text(n)
+            if rendered:
+                saved.organiser=[n.text,rendered]
+                n.text=rendered
+        if standalone_number(n,kind):
+            kind="number"
     if n is Button and n.has_method("_update_font_size") and n.get_script().resource_path.get_file()=="phrase.gd":
         n.call("_update_font_size")
     var room = n.size
     var hand = kind == "hand" and locale == "zh_TW"
     var document = (locale=="zh_TW" and (n is Label or n is RichTextLabel)
             and not n.get_parent() is Container and not n.get_script()
-            and kind not in ["chip","token","hint"] and not "_speech" in n.text.to_lower()
+            and kind not in ["chip","token","hint"] and not saved.has("organiser")
+            and (kind!="number" or n.text=="MUSEUM_JACK_CALCULATOR")
+            and not "_speech" in n.text.to_lower()
             and ("_" in n.text or n.get_parent() is Sprite2D))
     if document and n is Label and not n.get_parent() is Container and n.anchor_top==n.anchor_bottom:
         var page_height = n.offset_bottom-n.offset_top
@@ -358,6 +423,8 @@ func apply(n):
             var was = saved.get(role)
             var before = was[0] if was else n.get_theme_font(role)
             var face = equation_font if numeric and role=="normal_font" else choose(before,kind,role)
+            if saved.has("organiser") and role=="bold_font":
+                face=choose(before,"number",role)
             if face:
                 if not was:
                     saved[role] = [before,n.has_theme_font_override(role)]
@@ -390,7 +457,11 @@ func apply(n):
             if reduction<=n.get_theme_font_size("normal_font_size")*0.32:
                 n.set_meta(&"_line_restore",{"prop":"line_separation","spacing":prior if n.has_theme_constant_override("line_separation") else null})
                 n.add_theme_constant_override("line_separation",prior-reduction)
-    if locale == "zh_TW" and not saved.has("reading") and (n is Label or n is RichTextLabel) and (n.autowrap_mode != TextServer.AUTOWRAP_OFF or (document and n is Label and n.get_line_count()>1)):
+    if saved.has("organiser") and n is RichTextLabel:
+        var prop="line_separation"
+        n.set_meta(&"_line_restore",{"prop":prop,"spacing":n.get_theme_constant(prop) if n.has_theme_constant_override(prop) else null})
+        n.add_theme_constant_override(prop,4)
+    elif locale == "zh_TW" and kind!="number" and not saved.has("reading") and (n is Label or n is RichTextLabel) and (n.autowrap_mode != TextServer.AUTOWRAP_OFF or (document and n is Label and n.get_line_count()>1)):
         typeset(n,kind,room.y if document else n.size.y)
     if not saved.is_empty():
         n.set_meta(META,saved)
